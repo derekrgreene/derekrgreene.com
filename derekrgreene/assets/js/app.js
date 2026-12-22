@@ -21,6 +21,7 @@ import "phoenix_html"
 import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
 import topbar from "../vendor/topbar"
+import {createSnow} from "./snow"
 
 let csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 let liveSocket = new LiveSocket("/live", Socket, {
@@ -592,5 +593,44 @@ document.addEventListener('DOMContentLoaded', function() {
     const style = document.createElement('style');
     style.textContent = 'svg { overflow: visible; }';
     document.head.appendChild(style);
+  }
+});
+
+// Snow overlay, with a toggle next to the theme button
+document.addEventListener('DOMContentLoaded', function() {
+  const snowToggle = document.getElementById('snow-toggle');
+  const snow = createSnow({
+    intensity: 4,
+    pileHeight: 14,
+    gusts: 1.2,
+    color: '#f6fbff',
+    ledges: '#theme-container .border.rounded, #theme-container button',
+    theme: '#theme-container'
+  });
+  if (!snow) return;
+
+  function setSnow(on) {
+    if (on) {
+      snow.start();
+    } else {
+      snow.stop();
+    }
+    if (snowToggle) {
+      snowToggle.setAttribute('aria-pressed', String(on));
+      snowToggle.classList.toggle('opacity-50', !on);
+    }
+  }
+
+  // Snow is on unless the visitor turned it off or asks for reduced motion
+  const saved = localStorage.getItem('snow');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setSnow(saved ? saved === 'on' : !reducedMotion);
+
+  if (snowToggle) {
+    snowToggle.addEventListener('click', function() {
+      const on = !snow.running;
+      setSnow(on);
+      localStorage.setItem('snow', on ? 'on' : 'off');
+    });
   }
 });
